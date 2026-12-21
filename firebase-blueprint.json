@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer account profile containing PII, strictly restricted to owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "country": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "companyName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "preferredCurrency": { "type": "string", "enum": ["NGN", "USD"] },
+        "accountStatus": { "type": "string", "enum": ["Active", "Pending Verification", "Suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "phone", "country", "companyName", "preferredCurrency", "accountStatus", "createdAt", "updatedAt"]
+    },
+    "FinancialService": {
+      "title": "FinancialService",
+      "description": "Publicly readable catalog entry describing an AJALA financial service.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "numberLabel": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Personal", "Business", "Wealth", "Advisory"] },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "benefits": { "type": "array", "description": "Max 8 concise benefit strings" },
+        "eligibility": { "type": "array", "description": "Max 8 concise eligibility criteria" },
+        "minAmountUsd": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "numberLabel", "title", "category", "summary", "description", "benefits", "eligibility", "minAmountUsd", "featured", "active", "updatedAt"]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Public editable website content managed exclusively by administrators.",
+      "type": "object",
+      "properties": {
+        "heroHeadline": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "heroSubheadline": { "type": "string", "minLength": 10, "maxLength": 360 },
+        "introHeading": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "introBody": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "contactEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "contactPhone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "minLength": 5, "maxLength": 25 },
+        "officeAddress": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "regulatoryNotice": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "exchangeRateNgnPerUsd": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heroHeadline", "heroSubheadline", "introHeading", "introBody", "contactEmail", "contactPhone", "whatsappNumber", "officeAddress", "regulatoryNotice", "exchangeRateNgnPerUsd", "updatedAt"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "Customer financing application, advisory booking, registration request, or enquiry.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["Customer Registration", "Loan Application", "Business Financing", "Investment Consultation", "Financial Advisory", "General Enquiry", "Service Request"] },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 32 },
+        "companyName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "currency": { "type": "string", "enum": ["NGN", "USD"] },
+        "requestedAmount": { "type": "number" },
+        "purpose": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "preferredDate": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Submitted", "Under Review", "Approved", "Declined", "Resolved"] },
+        "adminNotes": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "ownerId", "type", "fullName", "email", "phone", "companyName", "currency", "requestedAmount", "purpose", "preferredDate", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "Private customer savings goal tracked inside the customer dashboard.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "targetAmount": { "type": "number" },
+        "currentAmount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NGN", "USD"] },
+        "targetDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "category": { "type": "string", "enum": ["Emergency Reserve", "Education", "Real Estate", "Business Expansion", "Retirement", "Wealth Growth"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "targetAmount", "currentAmount", "currency", "targetDate", "category", "createdAt", "updatedAt"]
+    },
+    "ActivityEntry": {
+      "title": "ActivityEntry",
+      "description": "Private customer financial activity record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Deposit", "Savings Transfer", "Advisory Fee", "Financing Disbursement", "Dividend", "Withdrawal"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NGN", "USD"] },
+        "direction": { "type": "string", "enum": ["credit", "debit"] },
+        "dateLabel": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["Completed", "Pending"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "label", "category", "amount", "currency", "direction", "dateLabel", "status", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Account and application status notification for a specific customer.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "category": { "type": "string", "enum": ["Application", "Account", "Advisory", "Support"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "category", "read", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer testimonial and feedback review; moderated by admins before public listing.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "authorName", "roleTitle", "rating", "comment", "approved", "createdAt"]
+    },
+    "SupportThread": {
+      "title": "SupportThread",
+      "description": "Live support chat thread metadata owned by a single customer and viewable by admins.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "lastMessage": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Open", "Resolved"] },
+        "unreadForAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customerName", "customerEmail", "lastMessage", "status", "unreadForAdmin", "createdAt", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Individual message inside a live support thread subcollection.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "senderRole": { "type": "string", "enum": ["customer", "admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "senderRole", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer account profile records."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/FinancialService" },
+      "description": "Publicly browsable financial service catalog managed by admins."
+    },
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Editable website branding, contact details, and FX rate configuration."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Submitted financing applications, bookings, registrations, and enquiries."
+    },
+    "/savingsGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "Customer-owned savings targets and progress."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityEntry" },
+      "description": "Customer-owned financial activity ledger items."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Customer-specific status and advisory notifications."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer testimonials moderated before public visibility."
+    },
+    "/supportThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/SupportThread" },
+      "description": "Live chat thread headers owned by each customer."
+    },
+    "/supportThreads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Subcollection of chat messages secured by parent thread Master Gate."
+    }
+  }
+}

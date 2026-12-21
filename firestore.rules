@@ -1,0 +1,496 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Identity & Validation Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'erimiposioluwaajala@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCurrency(val) {
+      return val is string && val in ['NGN', 'USD'];
+    }
+
+    function isBoundedStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 200));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'email', 'phone', 'country', 'companyName',
+        'preferredCurrency', 'accountStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'fullName', 'email', 'phone', 'country', 'companyName',
+        'preferredCurrency', 'accountStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      isValidString(data.fullName, 1, 120) &&
+      isValidString(data.email, 3, 160) &&
+      isValidString(data.phone, 0, 32) &&
+      isValidString(data.country, 0, 80) &&
+      isValidString(data.companyName, 0, 120) &&
+      isValidCurrency(data.preferredCurrency) &&
+      data.accountStatus is string &&
+      data.accountStatus in ['Active', 'Pending Verification', 'Suspended'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll([
+        'id', 'numberLabel', 'title', 'category', 'summary', 'description',
+        'benefits', 'eligibility', 'minAmountUsd', 'featured', 'active', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'numberLabel', 'title', 'category', 'summary', 'description',
+        'benefits', 'eligibility', 'minAmountUsd', 'featured', 'active', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidString(data.numberLabel, 1, 8) &&
+      isValidString(data.title, 2, 100) &&
+      data.category is string &&
+      data.category in ['Personal', 'Business', 'Wealth', 'Advisory'] &&
+      isValidString(data.summary, 5, 300) &&
+      isValidString(data.description, 10, 1500) &&
+      isBoundedStringArray(data.benefits, 8) &&
+      isBoundedStringArray(data.eligibility, 8) &&
+      data.minAmountUsd is number &&
+      data.minAmountUsd >= 0 &&
+      data.minAmountUsd <= 100000000 &&
+      data.featured is bool &&
+      data.active is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+        'heroHeadline', 'heroSubheadline', 'introHeading', 'introBody',
+        'contactEmail', 'contactPhone', 'whatsappNumber', 'officeAddress',
+        'regulatoryNotice', 'exchangeRateNgnPerUsd', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'heroHeadline', 'heroSubheadline', 'introHeading', 'introBody',
+        'contactEmail', 'contactPhone', 'whatsappNumber', 'officeAddress',
+        'regulatoryNotice', 'exchangeRateNgnPerUsd', 'updatedAt'
+      ]) &&
+      isValidString(data.heroHeadline, 5, 140) &&
+      isValidString(data.heroSubheadline, 10, 360) &&
+      isValidString(data.introHeading, 5, 140) &&
+      isValidString(data.introBody, 10, 1000) &&
+      isValidString(data.contactEmail, 5, 160) &&
+      isValidString(data.contactPhone, 5, 40) &&
+      isValidString(data.whatsappNumber, 5, 25) &&
+      isValidString(data.officeAddress, 5, 240) &&
+      isValidString(data.regulatoryNotice, 10, 500) &&
+      data.exchangeRateNgnPerUsd is number &&
+      data.exchangeRateNgnPerUsd >= 100 &&
+      data.exchangeRateNgnPerUsd <= 10000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll([
+        'referenceCode', 'ownerId', 'type', 'fullName', 'email', 'phone',
+        'companyName', 'currency', 'requestedAmount', 'purpose', 'preferredDate',
+        'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'referenceCode', 'ownerId', 'type', 'fullName', 'email', 'phone',
+        'companyName', 'currency', 'requestedAmount', 'purpose', 'preferredDate',
+        'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.referenceCode) &&
+      data.referenceCode.size() >= 4 &&
+      data.referenceCode.size() <= 32 &&
+      isValidId(data.ownerId) &&
+      data.type is string &&
+      data.type in [
+        'Customer Registration', 'Loan Application', 'Business Financing',
+        'Investment Consultation', 'Financial Advisory', 'General Enquiry', 'Service Request'
+      ] &&
+      isValidString(data.fullName, 2, 120) &&
+      isValidString(data.email, 3, 160) &&
+      isValidString(data.phone, 5, 32) &&
+      isValidString(data.companyName, 0, 120) &&
+      isValidCurrency(data.currency) &&
+      data.requestedAmount is number &&
+      data.requestedAmount >= 0 &&
+      data.requestedAmount <= 10000000000 &&
+      isValidString(data.purpose, 5, 1000) &&
+      isValidString(data.preferredDate, 0, 40) &&
+      data.status is string &&
+      data.status in ['Submitted', 'Under Review', 'Approved', 'Declined', 'Resolved'] &&
+      isValidString(data.adminNotes, 0, 600) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSavingsGoal(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'targetAmount', 'currentAmount',
+        'currency', 'targetDate', 'category', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'title', 'targetAmount', 'currentAmount',
+        'currency', 'targetDate', 'category', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.title, 2, 100) &&
+      data.targetAmount is number &&
+      data.targetAmount > 0 &&
+      data.targetAmount <= 10000000000 &&
+      data.currentAmount is number &&
+      data.currentAmount >= 0 &&
+      data.currentAmount <= 10000000000 &&
+      isValidCurrency(data.currency) &&
+      isValidString(data.targetDate, 4, 32) &&
+      data.category is string &&
+      data.category in [
+        'Emergency Reserve', 'Education', 'Real Estate',
+        'Business Expansion', 'Retirement', 'Wealth Growth'
+      ] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+        'ownerId', 'label', 'category', 'amount', 'currency',
+        'direction', 'dateLabel', 'status', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'label', 'category', 'amount', 'currency',
+        'direction', 'dateLabel', 'status', 'createdAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.label, 2, 120) &&
+      data.category is string &&
+      data.category in [
+        'Deposit', 'Savings Transfer', 'Advisory Fee',
+        'Financing Disbursement', 'Dividend', 'Withdrawal'
+      ] &&
+      data.amount is number &&
+      data.amount > 0 &&
+      data.amount <= 10000000000 &&
+      isValidCurrency(data.currency) &&
+      data.direction is string &&
+      data.direction in ['credit', 'debit'] &&
+      isValidString(data.dateLabel, 4, 32) &&
+      data.status is string &&
+      data.status in ['Completed', 'Pending'] &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'message', 'category', 'read', 'createdAt']) &&
+      data.keys().hasOnly(['ownerId', 'title', 'message', 'category', 'read', 'createdAt']) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.title, 2, 120) &&
+      isValidString(data.message, 2, 500) &&
+      data.category is string &&
+      data.category in ['Application', 'Account', 'Advisory', 'Support'] &&
+      data.read is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['ownerId', 'authorName', 'roleTitle', 'rating', 'comment', 'approved', 'createdAt']) &&
+      data.keys().hasOnly(['ownerId', 'authorName', 'roleTitle', 'rating', 'comment', 'approved', 'createdAt']) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.authorName, 2, 80) &&
+      isValidString(data.roleTitle, 2, 100) &&
+      data.rating is number &&
+      data.rating >= 1 &&
+      data.rating <= 5 &&
+      isValidString(data.comment, 10, 600) &&
+      data.approved is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidSupportThread(data) {
+      return data.keys().hasAll([
+        'ownerId', 'customerName', 'customerEmail', 'lastMessage',
+        'status', 'unreadForAdmin', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'customerName', 'customerEmail', 'lastMessage',
+        'status', 'unreadForAdmin', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.customerName, 2, 120) &&
+      isValidString(data.customerEmail, 3, 160) &&
+      isValidString(data.lastMessage, 1, 500) &&
+      data.status is string &&
+      data.status in ['Open', 'Resolved'] &&
+      data.unreadForAdmin is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSupportMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'senderRole', 'text', 'createdAt']) &&
+      data.keys().hasOnly(['senderId', 'senderName', 'senderRole', 'text', 'createdAt']) &&
+      isValidId(data.senderId) &&
+      isValidString(data.senderName, 1, 100) &&
+      data.senderRole is string &&
+      data.senderRole in ['customer', 'admin'] &&
+      isValidString(data.text, 1, 800) &&
+      data.createdAt is timestamp;
+    }
+
+    // 1. Admins registry (read-only for verified self/admin; managed externally)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // 2. Customer Profiles (PII strictly isolated)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        request.auth.uid == userId &&
+        incoming().uid == request.auth.uid &&
+        incoming().accountStatus == 'Active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'country', 'companyName', 'preferredCurrency', 'accountStatus', 'updatedAt'])) ||
+          (request.auth.uid == userId &&
+            incoming().accountStatus == existing().accountStatus &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'country', 'companyName', 'preferredCurrency', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 3. Public Financial Services Catalog
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(serviceId) &&
+        isValidService(incoming()) &&
+        incoming().id == serviceId &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(serviceId) &&
+        isValidService(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'numberLabel', 'title', 'category', 'summary', 'description',
+          'benefits', 'eligibility', 'minAmountUsd', 'featured', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // 4. Editable Public Site Content
+    match /siteContent/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isAdmin() &&
+        isValidId(docId) &&
+        isValidSiteContent(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 5. Applications & Enquiries (PII protected; terminal state locked for non-admins)
+    match /applications/{applicationId} {
+      allow get: if isSignedIn() && isValidId(applicationId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(applicationId) &&
+        isValidApplication(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Submitted' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(applicationId) &&
+        isValidApplication(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().referenceCode == existing().referenceCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid &&
+            existing().status in ['Submitted', 'Under Review'] &&
+            incoming().status == existing().status &&
+            incoming().adminNotes == existing().adminNotes &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'purpose', 'preferredDate', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(applicationId);
+    }
+
+    // 6. Customer Savings Goals
+    match /savingsGoals/{goalId} {
+      allow get: if isSignedIn() && isValidId(goalId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(goalId) &&
+        isValidSavingsGoal(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(goalId) &&
+        isValidSavingsGoal(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'targetAmount', 'currentAmount', 'currency', 'targetDate', 'category', 'updatedAt'
+            ]))
+        );
+      allow delete: if isVerifiedUser() && isValidId(goalId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // 7. Financial Activity Ledger
+    match /activities/{activityId} {
+      allow get: if isSignedIn() && isValidId(activityId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(activityId) &&
+        isValidActivity(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || incoming().ownerId == request.auth.uid);
+      allow update: if isAdmin() &&
+        isValidId(activityId) &&
+        isValidActivity(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label', 'category', 'amount', 'currency', 'direction', 'dateLabel', 'status']);
+      allow delete: if isAdmin() && isValidId(activityId);
+    }
+
+    // 8. Customer Notifications
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || incoming().ownerId == request.auth.uid);
+      allow update: if isVerifiedUser() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(notificationId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // 9. Customer Reviews & Testimonials (Moderated)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().approved == true || isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if existing().approved == true || isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().approved == false &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['approved', 'comment', 'roleTitle', 'rating']);
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // 10. Live Support Chat Threads & Subcollection Messages (Master Gate)
+    match /supportThreads/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(threadId) &&
+        isValidSupportThread(incoming()) &&
+        threadId == request.auth.uid &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(threadId) &&
+        isValidSupportThread(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'status', 'unreadForAdmin', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'unreadForAdmin', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(threadId);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(threadId) && isValidId(messageId) && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/supportThreads/$(threadId)).data.ownerId == request.auth.uid
+        );
+        allow list: if isSignedIn() && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/supportThreads/$(threadId)).data.ownerId == request.auth.uid
+        );
+        allow create: if isVerifiedUser() &&
+          isValidId(threadId) &&
+          isValidId(messageId) &&
+          isValidSupportMessage(incoming()) &&
+          incoming().senderId == request.auth.uid &&
+          incoming().createdAt == request.time && (
+            (isAdmin() && incoming().senderRole == 'admin') ||
+            (incoming().senderRole == 'customer' &&
+              get(/databases/$(database)/documents/supportThreads/$(threadId)).data.ownerId == request.auth.uid)
+          );
+        allow update, delete: if false;
+      }
+    }
+  }
+}

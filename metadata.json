@@ -1,0 +1,6 @@
+{
+  "name": "AJALA FINANCIAL GROUP",
+  "description": "Modern wealth management, financial planning, business financing, and advisory platform for individuals, entrepreneurs, and enterprises.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
